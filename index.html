@@ -139,27 +139,30 @@ function playEmbedded(id){
   }catch(e){ return false; }
 }
 function speakJP(text, id){
-  if(id != null && playEmbedded(id)) return;   // 內嵌 MP3（離線可用,優先）
-  speakJP_tts(text);                            // 沒有內嵌音檔時退回瀏覽器語音
+  if("speechSynthesis" in window){ speakJP_tts(text, id); return; }  // 瀏覽器語音（優先）
+  if(!(id != null && playEmbedded(id))) alert("此瀏覽器不支援語音朗讀，也沒有內嵌音檔");
 }
-function speakJP_tts(text){
-  if(!("speechSynthesis" in window)){ alert("此瀏覽器不支援語音朗讀"); return; }
+function fallbackToMp3(id, why){
+  if(id != null && playEmbedded(id)){ toast("瀏覽器語音不可用（" + why + "），改用內嵌音檔"); return true; }
+  toast("瀏覽器語音不可用：" + why);
+  return false;
+}
+function speakJP_tts(text, id){
   const tried = new Set();
   let waited = 0;
   function attempt(){
     const cand = jaVoiceCandidates().filter(v => !tried.has(v.name));
     if(!cand.length){
       if(!listJaVoices().length && waited < 5){ waited++; return setTimeout(attempt, 400); } // 等語音清單非同步載入
-      toast(listJaVoices().length
-        ? "所有日語語音都播放失敗——公司網路很可能封鎖了 Edge 的線上語音服務（七海/圭太）。"
-        : "這台電腦找不到日語語音（ja）。Edge 內建的七海/圭太是線上語音，可能被公司策略或網路封鎖。");
+      if(listJaVoices().length) fallbackToMp3(id, "所有日語語音都播放失敗");
+      else fallbackToMp3(id, "找不到日語語音（ja）");
       return;
     }
     const v = cand[0];
     const u = new SpeechSynthesisUtterance(text);
     u.voice = v; u.lang = v.lang; u.rate = 0.95;
     let started = false;
-    const watchdog = setTimeout(() => { if(!started){ speechSynthesis.cancel(); fail(v, "逾時:連不上語音伺服器"); } }, 4000);
+    const watchdog = setTimeout(() => { if(!started){ speechSynthesis.cancel(); fail(v, "逾時"); } }, 4000);
     u.onstart = () => { started = true; clearTimeout(watchdog); _lastVoice = v.name; };
     u.onerror = e => { clearTimeout(watchdog); if(!started && e.error!=="canceled" && e.error!=="interrupted") fail(v, e.error); };
     _lastVoice = v.name + "（嘗試中）";
@@ -172,14 +175,15 @@ function speakJP_tts(text){
       toast("語音失敗（" + v.name.split(" - ")[0] + "：" + why + "），換下一支…");
       attempt();
     } else {
-      toast("日語語音播放失敗：" + why + "。若顯示 timeout/network，多半是公司網路封鎖微軟線上語音，頁面其他功能不受影響。");
+      fallbackToMp3(id, why + "（若為 timeout/network，多半是公司網路封鎖線上語音）");
     }
   }
   attempt();
 }
 function voiceDiag(){
-  toast("測試內嵌音檔（離線可用）…請注意是否有聲音");
-  playEmbedded("1");
+  const n = listJaVoices().length;
+  toast("找到 " + n + " 支日語語音：" + (n ? listJaVoices().map(v=>v.name.split(" - ")[0]).join("、") : "無") + "，開始測試朗讀…");
+  speakJP("日本語のテストです。収入に応じて、税金の額が変わります。", "1");
 }
 window.voiceDiag = voiceDiag;
 function toast(msg){
