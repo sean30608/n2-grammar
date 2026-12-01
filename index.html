@@ -211,6 +211,23 @@ function lessonProgress(lo, hi){
   return n;
 }
 
+/* ---------- daily practice log（每日複習記錄・台北日界） ---------- */
+function todayKey(){ return new Date(Date.now() + 8*3600e3).toISOString().slice(0,10); }
+function dayLog(){ return LS.get("n2_log", {}); }        // {date:{q:答題數, ok:答對數}}
+function logAnswer(ok){
+  const L = dayLog(); const k = todayKey();
+  const t = L[k] || {q:0, ok:0}; t.q++; if(ok) t.ok++;
+  L[k] = t; LS.set("n2_log", L);
+}
+function streak(){
+  const L = dayLog(); let n = 0;
+  const d = new Date(Date.now() + 8*3600e3);
+  if(!(L[todayKey()] && L[todayKey()].q > 0)) d.setUTCDate(d.getUTCDate()-1); // 今天還沒答就從昨天算
+  for(;;){ const k = d.toISOString().slice(0,10);
+    if(L[k] && L[k].q > 0){ n++; d.setUTCDate(d.getUTCDate()-1); } else break; }
+  return n;
+}
+
 /* ---------- routes ---------- */
 function nav(){
   document.querySelectorAll("header nav a").forEach(a => {
@@ -223,7 +240,7 @@ function route(){
   let m;
   if((m = h.match(/^#\/lesson\/(\d+)\/study$/))) return renderStudy(+m[1]);
   if((m = h.match(/^#\/lesson\/(\d+)\/quiz$/)))  return renderQuiz(+m[1]);
-  if(h === "#/random") return renderQuiz("random");
+  if(h === "#/random") return renderRandom();
   if(h === "#/wrongquiz") return renderQuiz("wrong");
   if(h === "#/wrongbook") return renderWrongbook();
   renderHome();
@@ -248,16 +265,33 @@ function renderHome(){
     </div>`;
   }).join("");
   const w = Object.keys(wrongs()).length;
+  const L = dayLog(); const tk = todayKey(); const tt = L[tk] || {q:0, ok:0};
+  const days = [];
+  for(let i = 13; i >= 0; i--){ const d = new Date(Date.now() + 8*3600e3); d.setUTCDate(d.getUTCDate()-i);
+    const k = d.toISOString().slice(0,10); days.push({k: k.slice(5), n:(L[k]||{q:0}).q}); }
+  const heat = days.map(d => {
+    const c = d.n===0 ? "#e3e7ee" : d.n<=3 ? "#a7d7c4" : d.n<=8 ? "#4caf8e" : "#0f766e";
+    return `<div style="flex:1;min-width:14px"><div style="height:26px;border-radius:5px;background:${c}"></div><div class="small" style="text-align:center;margin-top:2px;font-size:.62rem;color:var(--sub)">${d.k}</div></div>`;
+  }).join("");
   $("#app").innerHTML = `
     <div class="sub">日本語能力試驗</div>
     <h1>JLPT N2 文法總複習</h1>
     <div class="sub">139 個核心文法・獨立複習與測驗例句・錯題分階歸納（離線版）</div>
     <div class="grid-tools">
-      <a class="btn solid" href="#/random">隨機抽考 10 題</a>
+      <a class="btn solid" href="#/random">隨機抽考（一題一答）</a>
       <a class="btn" href="#/wrongbook">錯題本（${w} 題）</a>
       <button class="btn gray" onclick="voiceDiag()">🔊 語音測試</button>
       <button class="btn gray" onclick="resetAll()">清空進度</button>
       <button class="btn solid" style="background:#1d8a55" onclick="enablePush()">🔔 開啟每日推播</button><span id="pushSt" style="font-size:.85rem"></span><div class="sub" style="margin-top:6px">開通後每天中午 12:00 推一篇文法＋例句到你的裝置（iPhone 請先「加入主畫面」再從圖示開啟本頁）。</div>
+    </div>
+    <div class="qcard" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between">
+        <b>📊 每日複習記錄</b>
+        <span class="pill">🔥 連續 ${streak()} 天</span>
+      </div>
+      <div class="small" style="margin:6px 0">今天已答 <b>${tt.q}</b> 題・答對 <b>${tt.ok}</b> 題${tt.q?`（正確率 ${Math.round(tt.ok/tt.q*100)}%）`:""}</div>
+      <div class="row" style="gap:4px">${heat}</div>
+      <div class="small" style="margin-top:4px">近 14 天每日答題量（越深綠越多）</div>
     </div>
     <div class="sub" style="margin-top:8px">本輪已練習 ${practiced().length} / 139</div>
     <h2>練習與複習</h2>
@@ -265,7 +299,7 @@ function renderHome(){
     <footer>離線版擷取自 n2-grammar-garden.lovable.app・資料與 139 句日語朗讀音檔全部內嵌於本單一 HTML 檔,離線功能齊全；本線上版另支援每日文法推播。進度存於本機 localStorage。</footer>`;
 }
 function resetAll(){
-  if(confirm("確定清空練習進度與錯題本?")){ LS.del("n2_practiced"); LS.del("n2_wrong"); LS.del("n2_draft:"); route(); }
+  if(confirm("確定清空練習進度與錯題本?")){ LS.del("n2_practiced"); LS.del("n2_wrong"); LS.del("n2_draft:"); LS.del("n2_log"); route(); }
 }
 window.resetAll = resetAll;
 
@@ -387,7 +421,7 @@ function renderQuiz(mode){
   $("#btnGrade").onclick = () => {
     if(Object.keys(sel).length < qs.length && !confirm("還有未作答的題目,確定交卷?")) return;
     graded = true; LS.set(storeKey + ":graded", true);
-    qs.forEach(q => { if(sel[q.id] === q.answer){ dropWrong(q.id); markPracticed(q.id); } else addWrong(q.id); });
+    qs.forEach(q => { if(sel[q.id] === q.answer){ dropWrong(q.id); markPracticed(q.id); } else addWrong(q.id); logAnswer(sel[q.id] === q.answer); });
     paint();
     $("#foot").style.display = (qs.length > 1 && qs.some(q => sel[q.id] !== q.answer)) ? "" : "none";
     window.scrollTo(0,0);
@@ -399,6 +433,64 @@ function renderQuiz(mode){
   };
   paint(); window.scrollTo(0,0);
 }
+/* ---------- 隨機抽考：一題一答制（答完即對答案＋複習文法＋下一題） ---------- */
+function renderRandom(){
+  LS.set("n2_rnd_pick", 0);   // 每輪重新開始，避免殘留
+  const qs = shuffle([...DATA.quiz]).slice(0,10);
+  let idx = 0, ok = 0;
+  function paint(){
+    const q = qs[idx]; const g = gById[q.id];
+    const mine = LS.get("n2_rnd_pick", 0);
+    const answered = mine > 0;
+    $("#app").innerHTML = `
+      <div class="sub">離線抽考・答完即對答案</div>
+      <h1>隨機抽考</h1>
+      <div class="row"><span class="badge">第 ${idx+1} / ${qs.length} 題</span><span class="pill">目前 ${ok} 對</span>
+        <a class="btn gray" href="#/">中斷回課程</a></div>
+      <div class="qcard" style="border-color:var(--primary)">
+        <div class="qstem jp">${esc(q.stem)}</div>
+        ${q.options.map((op,i) => {
+          const n = i+1; let cls="opt", mark=n+")", tag="";
+          if(answered){ if(n===q.answer){cls+=" ok";mark="✔";tag=`<span class="tag">正確答案</span>`;}
+            else if(mine===n){cls+=" bad";mark="✘";tag=`<span class="tag">你的答案（錯誤）</span>`;} }
+          return `<button class="${cls}" ${answered?"disabled":""} data-n="${n}"><span class="mark">${mark}</span><span class="jp">${esc(op)}</span>${tag}</button>`;
+        }).join("")}
+        ${answered ? q.options.map((op,j)=>{const e=(q.optionExplanations||[])[j]||{};
+          return `<div class="expl" ${j+1===q.answer?'style="border-color:var(--ok)"':""}><span class="m">${j+1}) ${esc(op)}｜${esc(e.meaning||"")}</span>${j+1===q.answer?'　<span style="color:var(--ok);font-weight:700">✔ 正確</span>':""}<div class="why">${esc(e.explanation||"")}</div></div>`;}).join("") : ""}
+      </div>
+      ${answered ? `<div class="qcard" style="border-left:4px solid var(--gold)">
+        <div class="row" style="justify-content:space-between"><b>復習一下：${esc(g.grammar)}</b>
+          <a class="btn gray" href="#/lesson/${lessonOf(q.id)}/study">本回文法總覽 →</a></div>
+        <div class="kv"><b>意思</b>${esc(g.meaning)}</div>
+        <div class="kv"><b>接續</b>${esc(g.usage)}</div>
+        ${g.example?`<div class="kv"><b>例句</b><span class="jp">${esc(g.example)}</span></div>`:""}
+        <div class="sentence jp" style="margin-top:8px">${jpRuby(DATA.sentences[String(q.id)] || [])}</div>
+        ${speakBtn(q.id, fullSentence(q.id))}
+      </div>` : ""}
+      <div class="row">
+        ${answered ? (idx+1 < qs.length
+          ? `<button class="btn solid" id="nx">下一題 →</button>`
+          : `<div class="qcard" style="border-color:var(--primary);width:100%"><b>本輪得分：${ok} / ${qs.length}</b>${ok===qs.length?"　🎉 全對！":"　答錯的已收入錯題本"}<div style="margin-top:8px"><button class="btn solid" id="again">再來一輪</button> <a class="btn gray" href="#/">回課程</a></div></div>`)
+        : `<span class="sub">選一個答案，立刻對答案並復習該文法</span>`}
+      </div>`;
+    if(!answered){
+      document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+        const n = +b.dataset.n;
+        LS.set("n2_rnd_pick", n);
+        const isOk = n === q.answer;
+        if(isOk){ dropWrong(q.id); markPracticed(q.id); ok++; } else addWrong(q.id);
+        logAnswer(isOk);
+        paint();
+      });
+    } else {
+      const nx = $("#nx"); if(nx) nx.onclick = () => { idx++; LS.set("n2_rnd_pick", 0); paint(); window.scrollTo(0,0); };
+      const ag = $("#again"); if(ag) ag.onclick = () => { renderRandom(); };
+    }
+    window.scrollTo(0,0);
+  }
+  paint();
+}
+
 /* 一組臨時題（不進 draft key,用過即丟) */
 function sessionOnly(qs, title){
   let sel = {}; let graded = false;
@@ -425,7 +517,7 @@ function sessionOnly(qs, title){
   paint();
   $("#g").onclick = () => {
     graded = true;
-    qs.forEach(q => { if(sel[q.id]===q.answer){ dropWrong(q.id); markPracticed(q.id); } else addWrong(q.id); });
+    qs.forEach(q => { if(sel[q.id]===q.answer){ dropWrong(q.id); markPracticed(q.id); } else addWrong(q.id); logAnswer(sel[q.id]===q.answer); });
     paint(); window.scrollTo(0,0);
   };
 }
