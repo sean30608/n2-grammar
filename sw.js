@@ -1,9 +1,9 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (event) => {
-  let p = { title: 'N2 文法', body: '今天的文法来了', url: '/', tag: 'n2-push' };
+  let p = { title: 'N2 文法', body: '今天的文法来了', url: '/n2-grammar/', tag: 'n2-push' };
   if (event.data) { try { p = Object.assign(p, event.data.json()); } catch { const t = event.data.text(); if (t) p.body = t; } }
-  event.waitUntil(self.registration.showNotification(p.title, { body: p.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: p.tag || 'n2-push', data: { url: p.url || '/' } }));
+  event.waitUntil(self.registration.showNotification(p.title, { body: p.body, icon: '/n2-grammar/icons/icon-192.png', badge: '/n2-grammar/icons/icon-192.png', tag: p.tag || 'n2-push', data: { url: p.url || '/n2-grammar/' } }));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
