@@ -3,7 +3,12 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (event) => {
   let p = { title: 'N2 文法', body: '今天的文法来了', url: '/n2-grammar/', tag: 'n2-push' };
   if (event.data) { try { p = Object.assign(p, event.data.json()); } catch { const t = event.data.text(); if (t) p.body = t; } }
-  event.waitUntil(self.registration.showNotification(p.title, { body: p.body, icon: '/n2-grammar/icons/icon-192.png', badge: '/n2-grammar/icons/icon-192.png', tag: p.tag || 'n2-push', data: { url: p.url || '/n2-grammar/' } }));
+  const target = p.url || '/n2-grammar/';
+  event.waitUntil((async () => {
+    // iOS 通知中心冷啟動時點擊事件不進 SW、只會開 start_url（首頁）→ 送達時先把目標存進 Cache，頁面啟動自己取
+    try { const c = await caches.open('n2-jump'); await c.put('/n2-grammar/__jump', new Response(target + '|' + Date.now())); } catch (e) {}
+    await self.registration.showNotification(p.title, { body: p.body, icon: '/n2-grammar/icons/icon-192.png', badge: '/n2-grammar/icons/icon-192.png', tag: p.tag || 'n2-push', data: { url: target } });
+  })());
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
