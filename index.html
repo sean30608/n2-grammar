@@ -122,8 +122,22 @@ function mergeData(a, b){
   });
   return out;
 }
-function collectLocal(){ const d = { _ver: +LS.get("n2_sync_ver", 0) || 0 }; SYNC_KEYS.forEach(k => d[k] = LS.get(k, {})); return d; }
-function applyMerged(m){ SYNC_KEYS.forEach(k => LS.set(k, m[k])); LS.set("n2_sync_ver", m._ver); }
+function collectLocal(){
+  // 型別消毒：舊版可能把空進度存成物件 → 一律正規化成陣列/物件
+  const arr = k => { const v = LS.get(k, []); return Array.isArray(v) ? v : []; };
+  const obj = k => { const v = LS.get(k, {}); return (v && typeof v === "object" && !Array.isArray(v)) ? v : {}; };
+  return { _ver: +LS.get("n2_sync_ver", 0) || 0,
+    n2_practiced: arr("n2_practiced"), n2_viewed: arr("n2_viewed"),
+    n2_wrong: obj("n2_wrong"), n2_log: obj("n2_log") };
+}
+function applyMerged(m){
+  // 落地前再消毒一次，髒資料不會留在本機
+  m.n2_practiced = Array.isArray(m.n2_practiced) ? m.n2_practiced : [];
+  m.n2_viewed = Array.isArray(m.n2_viewed) ? m.n2_viewed : [];
+  m.n2_wrong = (m.n2_wrong && typeof m.n2_wrong === "object" && !Array.isArray(m.n2_wrong)) ? m.n2_wrong : {};
+  m.n2_log = (m.n2_log && typeof m.n2_log === "object" && !Array.isArray(m.n2_log)) ? m.n2_log : {};
+  SYNC_KEYS.forEach(k => LS.set(k, m[k])); LS.set("n2_sync_ver", m._ver);
+}
 async function syncFetch(url, opt){ // Cloudflare edge 節點更新有延遲，舊版節點會回 HTML → 重試
   let last;
   for (let i = 0; i < 4; i++) {
@@ -286,7 +300,8 @@ const fullSentence = id => (DATA.sentences[String(id)]||[]).map(c => c.t).join("
 const wrongs = () => LS.get("n2_wrong", {});           // {qid: count}
 function addWrong(qid){ const w = wrongs(); w[qid] = (w[qid]||0)+1; LS.set("n2_wrong", w); }
 function dropWrong(qid){ const w = wrongs(); delete w[qid]; LS.set("n2_wrong", w); }
-function practiced(){ return LS.get("n2_practiced", []); } // [qid]
+function practicedRaw(){ return LS.get("n2_practiced", []); }
+function practiced(){ const v = practicedRaw(); return Array.isArray(v) ? v : []; }
 function markPracticed(qid){ const p = new Set(practiced()); p.add(qid); LS.set("n2_practiced", [...p]); }
 function lessonProgress(lo, hi){
   const p = new Set(practiced()); let n = 0;
@@ -400,7 +415,7 @@ function resetAll(){
 window.resetAll = resetAll;
 
 /* ---------- study（一頁一則・可前後翻・記錄已看） ---------- */
-function viewed(){ return LS.get("n2_viewed", []); }
+function viewed(){ const v = LS.get("n2_viewed", []); return Array.isArray(v) ? v : []; }
 function markViewed(id){ const v = new Set(viewed()); if(!v.has(id)){ v.add(id); LS.set("n2_viewed", [...v]); } }
 function lessonViewed(lo, hi){ const v = new Set(viewed()); let n = 0; for(let i = lo; i <= hi; i++) if(v.has(i)) n++; return n; }
 function renderStudy(no){
