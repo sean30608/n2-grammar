@@ -733,7 +733,7 @@ const WORKER = "https://stock-dashboard.sean30608.workers.dev";
     const L = DATA.lessons.find(l=>g>=l.lo&&g<=l.hi);
     if(L){ location.hash = "#/lesson/"+L.no+"/study"; window._focusG = g; }
   }
-  if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if((r.scriptURL||"").endsWith("/sw.js"))r.unregister();})).catch(()=>{});navigator.serviceWorker.register("/n2-grammar/sw2.js",{scope:"/n2-grammar/"}).catch(()=>{});}
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("/n2-grammar/sw2.js",{scope:"/n2-grammar/"}).catch(()=>{}); // sw2=新檔名：立即取代舊 sw.js 註冊（iOS 24H 卡快取解法）
 })();
 function enablePush(){
   const st=document.getElementById("pushSt");
