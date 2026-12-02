@@ -733,14 +733,23 @@ const WORKER = "https://stock-dashboard.sean30608.workers.dev";
   }
   const W = new URLSearchParams(location.search);
   const g = parseInt(W.get("g")||"0",10);
-  if(g>0){ jumpTo(g); }
-  else if ("caches" in window) { // 推播通知冷啟動：SW 送達時存的目標網址（iOS 點擊事件不進 SW 的解法）
+  let _jumpBusy = false;
+  function jumpCheck(){ // 冷啟動與熱啟動（頁面還開著被通知叫回前台）都適用
+    if (_jumpBusy || !("caches" in window)) return; _jumpBusy = true;
     caches.open('n2-jump').then(async c => {
-      const r = await c.match('/n2-grammar/__jump'); if(!r) return;
-      const raw = await r.text(); const u = raw.split('|')[0]; const ts = +raw.split('|')[1] || 0;
-      const m = /[?&]g=(\d+)/.exec(u || "");
-      if (m && Date.now() - ts < 24*3600*1000) { await c.delete('/n2-grammar/__jump'); jumpTo(parseInt(m[1],10)); }
+      try {
+        const r = await c.match('/n2-grammar/__jump'); if(!r) return;
+        const raw = await r.text(); const u = raw.split('|')[0]; const ts = +raw.split('|')[1] || 0;
+        const m = /[?&]g=(\d+)/.exec(u || "");
+        if (m && Date.now() - ts < 24*3600*1000) { await c.delete('/n2-jump'); jumpTo(parseInt(m[1],10)); }
+      } finally { _jumpBusy = false; }
     }).catch(()=>{});
+  }
+  if(g>0){ jumpTo(g); }
+  else {
+    jumpCheck();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(jumpCheck, 300); });
+    addEventListener('focus', () => setTimeout(jumpCheck, 300));
   }
   if("serviceWorker" in navigator) navigator.serviceWorker.register("/n2-grammar/sw3.js",{scope:"/n2-grammar/"}).catch(()=>{}); // sw3=新檔名：立即取代舊 SW 註冊（iOS 卡快取解法）
 })();
