@@ -727,13 +727,22 @@ window.addEventListener("pagehide", () => { // 關頁/切走前用 sendBeacon �
 /* ---- Pages add-on: deep link ?g=ID, push enable ---- */
 const WORKER = "https://stock-dashboard.sean30608.workers.dev";
 (function(){
-  const W = new URLSearchParams(location.search);
-  const g = parseInt(W.get("g")||"0",10);
-  if(g>0){
+  function jumpTo(g){
     const L = DATA.lessons.find(l=>g>=l.lo&&g<=l.hi);
     if(L){ location.hash = "#/lesson/"+L.no+"/study"; window._focusG = g; }
   }
-  if("serviceWorker" in navigator) navigator.serviceWorker.register("/n2-grammar/sw2.js",{scope:"/n2-grammar/"}).catch(()=>{}); // sw2=新檔名：立即取代舊 sw.js 註冊（iOS 24H 卡快取解法）
+  const W = new URLSearchParams(location.search);
+  const g = parseInt(W.get("g")||"0",10);
+  if(g>0){ jumpTo(g); }
+  else if ("caches" in window) { // 推播通知冷啟動：SW 送達時存的目標網址（iOS 點擊事件不進 SW 的解法）
+    caches.open('n2-jump').then(async c => {
+      const r = await c.match('/n2-grammar/__jump'); if(!r) return;
+      const raw = await r.text(); const u = raw.split('|')[0]; const ts = +raw.split('|')[1] || 0;
+      const m = /[?&]g=(\d+)/.exec(u || "");
+      if (m && Date.now() - ts < 24*3600*1000) { await c.delete('/n2-grammar/__jump'); jumpTo(parseInt(m[1],10)); }
+    }).catch(()=>{});
+  }
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("/n2-grammar/sw3.js",{scope:"/n2-grammar/"}).catch(()=>{}); // sw3=新檔名：立即取代舊 SW 註冊（iOS 卡快取解法）
 })();
 function enablePush(){
   const st=document.getElementById("pushSt");
