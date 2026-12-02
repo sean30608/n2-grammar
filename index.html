@@ -96,7 +96,7 @@ const $ = s => document.querySelector(s);
 const esc = s => (s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v==null? d : JSON.parse(v); }catch{ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} queueAutoPush(k); },
   del(k){ try{ localStorage.removeItem(k); }catch{} }
 };
 
@@ -105,6 +105,21 @@ const SYNC_URL = "https://stock-dashboard.sean30608.wo" + "rkers.dev/api/n2-prog
 const SYNC_KEYS = ["n2_practiced", "n2_wrong", "n2_log", "n2_viewed"];
 function syncCode(){ const c = LS.get("n2_sync_code", ""); return typeof c === "string" ? c.toLowerCase() : ""; }
 function arrOf(v){ return Array.isArray(v) ? v : []; }
+let _pushTimer = 0, _syncApplying = false, _syncBusy = false;
+function queueAutoPush(k){ // 任一學習紀錄變動 → 3 秒後靜默推上雲端（合併寫入時不觸發）
+  if (_syncApplying || !SYNC_KEYS.includes(k) || !syncCode()) return;
+  clearTimeout(_pushTimer); _pushTimer = setTimeout(pushOnly, 3000);
+}
+async function pushOnly(){
+  const code = syncCode(); if (!code) return;
+  if (_syncBusy) { clearTimeout(_pushTimer); _pushTimer = setTimeout(pushOnly, 4000); return; } // 同步進行中 → 延後再推
+  _syncBusy = true;
+  try {
+    const m = collectLocal(); m._ver = Date.now(); LS.set("n2_sync_ver", m._ver);
+    const r = await syncFetch(SYNC_URL + "?code=" + encodeURIComponent(code), { method: "POST", body: JSON.stringify(m) });
+    if (r && r.ok) LS.set("n2_sync_at", Date.now());
+  } catch(e) {} finally { _syncBusy = false; }
+}
 function mergeData(a, b){
   const out = { _ver: Math.max(+a._ver || 0, +b._ver || 0) };
   SYNC_KEYS.forEach(k => {
@@ -137,7 +152,7 @@ function applyMerged(m){
   m.n2_viewed = Array.isArray(m.n2_viewed) ? m.n2_viewed : [];
   m.n2_wrong = (m.n2_wrong && typeof m.n2_wrong === "object" && !Array.isArray(m.n2_wrong)) ? m.n2_wrong : {};
   m.n2_log = (m.n2_log && typeof m.n2_log === "object" && !Array.isArray(m.n2_log)) ? m.n2_log : {};
-  SYNC_KEYS.forEach(k => LS.set(k, m[k])); LS.set("n2_sync_ver", m._ver);
+  _syncApplying = true; try { SYNC_KEYS.forEach(k => LS.set(k, m[k])); LS.set("n2_sync_ver", m._ver); } finally { _syncApplying = false; }
 }
 async function syncFetch(url, opt){ // Cloudflare edge 節點更新有延遲，舊版節點會回 HTML → 重試
   let last;
@@ -171,7 +186,7 @@ async function syncNow(silent){
     return false;
   }
 }
-let _lastSyncPush = 0, _syncBusy = false;
+let _lastSyncPush = 0;
 function snapLS(){ return SYNC_KEYS.map(k => localStorage.getItem(k) || "").join("|"); }
 function autoSync(force){ // 自動同步：拉取+合併+回傳；啟動 force 一次，renderHome 節流跑
   if (!syncCode() || _syncBusy) return;
