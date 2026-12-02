@@ -727,6 +727,8 @@ window.addEventListener("pagehide", () => { // 關頁/切走前用 sendBeacon �
 /* ---- Pages add-on: deep link ?g=ID, push enable ---- */
 const WORKER = "https://stock-dashboard.sean30608.workers.dev";
 (function(){
+  function diag(d){ try { fetch(WORKER+"/api/n2-diag",{method:"POST",body:JSON.stringify(d)}) } catch(e){} }
+  window._n2diag = diag;
   function jumpTo(g){
     const L = DATA.lessons.find(l=>g>=l.lo&&g<=l.hi);
     if(L){ location.hash = "#/lesson/"+L.no+"/study"; window._focusG = g; }
@@ -734,24 +736,37 @@ const WORKER = "https://stock-dashboard.sean30608.workers.dev";
   const W = new URLSearchParams(location.search);
   const g = parseInt(W.get("g")||"0",10);
   let _jumpBusy = false;
-  function jumpCheck(){ // 冷啟動與熱啟動（頁面還開著被通知叫回前台）都適用
-    if (_jumpBusy || !("caches" in window)) return; _jumpBusy = true;
-    caches.open('n2-jump').then(async c => {
-      try {
-        const r = await c.match('/n2-grammar/__jump'); if(!r) return;
-        const raw = await r.text(); const u = raw.split('|')[0]; const ts = +raw.split('|')[1] || 0;
-        const m = /[?&]g=(\d+)/.exec(u || "");
-        if (m && Date.now() - ts < 24*3600*1000) { await c.delete('/n2-jump'); jumpTo(parseInt(m[1],10)); }
-      } finally { _jumpBusy = false; }
+  function serverJump(){ // 雲端保底：今天推過、15 分鐘內、本機沒跳過 → 跳（不依賴手機 SW 版本）
+    fetch(WORKER+"/api/n2-today",{cache:"no-store"}).then(r=>r.json()).then(t=>{
+      if(!t || !t.gid) return;
+      if(!(t.sentAt && Date.now()-t.sentAt < 15*60*1000)) return;
+      if(localStorage.getItem("n2_jumped_gid") == String(t.gid)) return;
+      diag({ev:"srvJump", gid:t.gid});
+      localStorage.setItem("n2_jumped_gid", String(t.gid));
+      jumpTo(t.gid);
     }).catch(()=>{});
   }
-  if(g>0){ jumpTo(g); }
-  else {
-    jumpCheck();
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(jumpCheck, 300); });
-    addEventListener('focus', () => setTimeout(jumpCheck, 300));
+  function jumpCheck(reason){ // 冷啟動與熱啟動（頁面還開著被通知叫回前台）都適用
+    if (_jumpBusy || !("caches" in window)) { if(reason==="resume") serverJump(); return; } _jumpBusy = true;
+    caches.open('n2-jump').then(async c => {
+      try {
+        const r = await c.match('/n2-grammar/__jump');
+        if(!r){ if(reason==="resume"){ diag({ev:"jcMiss", why:reason}); serverJump(); } return; }
+        const raw = await r.text(); const u = raw.split('|')[0]; const ts = +raw.split('|')[1] || 0;
+        const m = /[?&]g=(\d+)/.exec(u || "");
+        diag({ev:"jcHit", why:reason, u:u, min:Math.round((Date.now()-ts)/60000)});
+        if (m && Date.now() - ts < 24*3600*1000) { await c.delete('/n2-jump'); localStorage.setItem("n2_jumped_gid", m[1]); jumpTo(parseInt(m[1],10)); }
+      } catch(e) { diag({ev:"jcErr", m:String(e)}); if(reason==="resume") serverJump(); }
+      finally { _jumpBusy = false; }
+    }).catch(()=>{ _jumpBusy = false; });
   }
-  if("serviceWorker" in navigator) navigator.serviceWorker.register("/n2-grammar/sw3.js",{scope:"/n2-grammar/"}).catch(()=>{}); // sw3=新檔名：立即取代舊 SW 註冊（iOS 卡快取解法）
+  if(g>0){ diag({ev:"page", q:g}); jumpTo(g); }
+  else {
+    diag({ev:"page", q:0});
+    jumpCheck("boot");
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(()=>jumpCheck("resume"), 300); });
+  }
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("/n2-grammar/sw4.js",{scope:"/n2-grammar/"}).catch(()=>{}); // sw4=新檔名：強制換裝帶診斷+存跳轉的新 SW
 })();
 function enablePush(){
   const st=document.getElementById("pushSt");
