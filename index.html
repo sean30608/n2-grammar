@@ -85,6 +85,7 @@ footer{margin-top:40px;color:var(--sub);font-size:.8rem;border-top:1px solid var
     <a class="chip" href="#/">十四回課程</a>
     <a class="chip" href="#/random">隨機抽考</a>
     <a class="chip" href="#/wrongbook">錯題本</a>
+    <a class="chip" href="javascript:hardReload()" title="先同步雲端再重新整理">🔄 更新</a>
   </nav>
 </div></header>
 <main class="wrap" id="app"></main>
@@ -694,6 +695,10 @@ function renderWrongbook(){
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
 route();
+async function hardReload(){ // 站內重新整理（手機 PWA 沒有網址列）：先同步再繞過快取重載
+  try { if (syncCode()) await syncNow(true); } catch(e) {}
+  location.href = location.pathname + (location.search.includes("?") ? location.search : "?") + (location.search.includes("?") ? "&" : "?") + "r=" + Date.now() + location.hash;
+}
 if (syncCode()) autoSync(true); // 開站必拉一次雲端進度（合併後若有更新會自動重畫）
 window.addEventListener("pagehide", () => { // 關頁/切走前用 sendBeacon 補傳，別讓最後幾題留在本機
   const code = syncCode(); if(!code) return;
