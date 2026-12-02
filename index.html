@@ -260,7 +260,7 @@ function renderHome(){
     return `<div class="card">
       <a href="#/lesson/${L.no}/study" style="text-decoration:none;color:inherit"><b>第${L.no}回</b></a>
       <div class="small">文法 ${L.lo}-${L.hi}・${cnt} 個</div>
-      <div class="small">已練習 ${done}/${cnt}</div>
+      <div class="small">已看過 ${lessonViewed(L.lo, L.hi)}/${cnt}・已練習 ${done}/${cnt}</div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="row" style="margin:10px 0 0">
         <a class="btn gray" href="#/lesson/${L.no}/study">複習</a>
@@ -297,44 +297,64 @@ function renderHome(){
       <div class="row" style="gap:4px">${heat}</div>
       <div class="small" style="margin-top:4px">近 14 天每日答題量（越深綠越多）</div>
     </div>
-    <div class="sub" style="margin-top:8px">本輪已練習 ${practiced().length} / 139</div>
+    <div class="sub" style="margin-top:8px">已看過 ${viewed().length} / 139・本輪已練習 ${practiced().length} / 139</div>
     <h2>練習與複習</h2>
     <div class="cards">${cards}</div>
     <footer>離線版擷取自 n2-grammar-garden.lovable.app・資料與 139 句日語朗讀音檔全部內嵌於本單一 HTML 檔,離線功能齊全；本線上版另支援每日文法推播。進度存於本機 localStorage。</footer>`;
 }
 function resetAll(){
-  if(confirm("確定清空練習進度與錯題本?")){ LS.del("n2_practiced"); LS.del("n2_wrong"); LS.del("n2_draft:"); LS.del("n2_log"); route(); }
+  if(confirm("確定清空練習進度與錯題本?")){ LS.del("n2_practiced"); LS.del("n2_viewed"); LS.del("n2_wrong"); LS.del("n2_draft:"); LS.del("n2_log"); route(); }
 }
 window.resetAll = resetAll;
 
-/* ---------- study ---------- */
+/* ---------- study（一頁一則・可前後翻・記錄已看） ---------- */
+function viewed(){ return LS.get("n2_viewed", []); }
+function markViewed(id){ const v = new Set(viewed()); if(!v.has(id)){ v.add(id); LS.set("n2_viewed", [...v]); } }
+function lessonViewed(lo, hi){ const v = new Set(viewed()); let n = 0; for(let i = lo; i <= hi; i++) if(v.has(i)) n++; return n; }
 function renderStudy(no){
   const L = DATA.lessons[no-1]; if(!L) return renderHome();
-  const blocks = [];
-  for(let id = L.lo; id <= L.hi; id++){
-    const g = gById[id]; const s = DATA.sentences[String(id)] || [];
-    blocks.push(`<div class="grammar-block" id="g${id}">
-      <div class="gp-name">${id}. ${esc(g.grammar)}${g.reading?`<span class="rd">${esc(g.reading)}</span>`:""}${g.kanji?`<span class="rd" style="color:var(--gold)">漢字：${esc(g.kanji)}</span>`:""}</div>
-      <div class="kv"><b>意思</b>${esc(g.meaning)}</div>
-      <div class="kv"><b>接續</b>${esc(g.usage)}</div>
-      ${g.example?`<div class="kv"><b>例句</b><span class="jp">${esc(g.example)}</span></div>`:""}
-      <div style="margin-top:10px">
-        <div class="sentence jp">${jpRuby(s)}</div>
-        ${speakBtn(id, fullSentence(id))}
+  const total = L.hi - L.lo + 1;
+  let cur = Math.max(L.lo, Math.min(L.hi, (window._focusG && window._focusG >= L.lo && window._focusG <= L.hi) ? window._focusG : L.lo));
+  window._focusG = 0;
+  function paint(){
+    markViewed(cur);
+    const g = gById[cur]; const s = DATA.sentences[String(cur)] || [];
+    const first = cur === L.lo, last = cur === L.hi;
+    $("#app").innerHTML = `
+      <div class="sub">第${no}回｜文法 ${L.lo}-${L.hi}・已看過 ${lessonViewed(L.lo, L.hi)}/${total}</div>
+      <h1>第${no}回 文法複習</h1>
+      <div class="row" id="studyNav">
+        <button class="btn gray" id="prev" ${first?"disabled":""}>← 上一個文法</button>
+        <b style="flex:1;text-align:center">${cur - L.lo + 1} / ${total}</b>
+        <button class="btn solid" id="next">${last?"本回看完 →":"下一個文法 →"}</button>
       </div>
-    </div>`);
+      <div class="grammar-block" id="g${cur}">
+        <div class="gp-name">${cur}. ${esc(g.grammar)}${g.reading?`<span class="rd">${esc(g.reading)}</span>`:""}${g.kanji?`<span class="rd" style="color:var(--gold)">漢字：${esc(g.kanji)}</span>`:""}</div>
+        <div class="kv"><b>意思</b>${esc(g.meaning)}</div>
+        <div class="kv"><b>接續</b>${esc(g.usage)}</div>
+        ${g.example?`<div class="kv"><b>例句</b><span class="jp">${esc(g.example)}</span></div>`:""}
+        <div style="margin-top:10px">
+          <div class="sentence jp">${jpRuby(s)}</div>
+          ${speakBtn(cur, fullSentence(cur))}
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <a class="btn solid" href="#/lesson/${no}/quiz">→ 進行本回測驗</a>
+        <a class="btn gray" href="#/">回十四回課程</a>
+      </div>
+      <div class="small" style="margin-top:8px">鍵盤 ← → 也可以翻頁・看過的文法會自動記錄（每回進度條）</div>`;
+    $("#prev").onclick = () => { if(cur > L.lo){ cur--; paint(); window.scrollTo(0,0); } };
+    $("#next").onclick = () => {
+      if(last){ location.hash = no < 14 ? "#/lesson/" + (no+1) + "/study" : "#/"; window.scrollTo(0,0); }
+      else { cur++; paint(); window.scrollTo(0,0); }
+    };
   }
-  $("#app").innerHTML = `
-    <div class="sub">第${no}回｜文法 ${L.lo}-${L.hi}</div>
-    <h1>第${no}回 文法複習</h1>
-    <div class="row">
-      <a class="btn solid" href="#/lesson/${no}/quiz">→ 進行本回測驗</a>
-      ${no>1?`<a class="btn gray" href="#/lesson/${no-1}/study">← 上一回</a>`:""}
-      ${no<14?`<a class="btn gray" href="#/lesson/${no+1}/study">下一回 →</a>`:""}
-    </div>
-    ${blocks.join("")}
-    <div class="row"><a class="btn solid" href="#/lesson/${no}/quiz">→ 進行本回測驗</a></div>`;
-  window.scrollTo(0,0);
+  paint();
+  window.onkeydown = e => {
+    if(!document.getElementById("studyNav")) return;
+    if(e.key === "ArrowLeft" && cur > L.lo){ cur--; paint(); }
+    if(e.key === "ArrowRight" && cur < L.hi){ cur++; paint(); }
+  };
 }
 
 /* ---------- quiz engine (shared by lesson / random / wrongbook) ---------- */
