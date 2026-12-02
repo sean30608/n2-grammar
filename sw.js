@@ -7,9 +7,24 @@ self.addEventListener('push', (event) => {
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || '/';
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) { if ('focus' in c) { c.focus(); if ('navigate' in c) c.navigate(target).catch(()=>{}); return; } }
-    return self.clients.openWindow ? self.clients.openWindow(target) : undefined;
-  }));
+  let url = '';
+  try {
+    const d = event.notification.data;
+    if (d && d.url) url = d.url;
+    else if (typeof d === 'string' && d) url = d;
+  } catch (e) {}
+  if (!url) { // iOS WebKit bug: 點擊時 notification.data 可能丟失 → 從標題「#79」解析
+    const m = /#(\d+)/.exec(event.notification.title || '');
+    url = m ? ('/n2-grammar/?g=' + m[1]) : '/n2-grammar/';
+  }
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      if ('focus' in c) {
+        try { await c.focus(); await c.navigate(url); return; } catch (e) { /* 換下一法 */ }
+      }
+    }
+    if (self.clients.openWindow) { await self.clients.openWindow(url); return; }
+    location.href = url; // 最後保險（部分 WebView）
+  })());
 });
