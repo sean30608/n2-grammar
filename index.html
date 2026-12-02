@@ -102,7 +102,7 @@ const LS = {
 /* ---------- Cloudflare 進度同步（方案A）：同步代碼＝帳號，進度存 KV n2Prog:<代碼> ---------- */
 const SYNC_URL = "https://stock-dashboard.sean30608.wo" + "rkers.dev/api/n2-prog";
 const SYNC_KEYS = ["n2_practiced", "n2_wrong", "n2_log", "n2_viewed"];
-function syncCode(){ return LS.get("n2_sync_code", ""); }
+function syncCode(){ const c = LS.get("n2_sync_code", ""); return typeof c === "string" ? c.toLowerCase() : ""; }
 function arrOf(v){ return Array.isArray(v) ? v : []; }
 function mergeData(a, b){
   const out = { _ver: Math.max(+a._ver || 0, +b._ver || 0) };
@@ -160,8 +160,9 @@ async function syncNow(silent){
     const merged = mergeData(collectLocal(), remote);
     applyMerged(merged);
     merged._ver = Date.now(); LS.set("n2_sync_ver", merged._ver);
-    const uj = await syncFetch(SYNC_URL + "?code=" + encodeURIComponent(code), { method: "POST", body: JSON.stringify(merged) });
-    if (!uj.ok) throw new Error(uj.error || "upload failed");
+    const up = await syncFetch(SYNC_URL + "?code=" + encodeURIComponent(code), { method: "POST", body: JSON.stringify(merged) });
+    if (!up.ok) throw new Error(up.error || "upload failed");
+    LS.set("n2_sync_at", Date.now());
     if (!silent) toast("☁️ 已與雲端同步", "ok");
     return true;
   } catch (e) {
@@ -169,15 +170,20 @@ async function syncNow(silent){
     return false;
   }
 }
-let _lastSyncPush = 0;
-function syncHome(){ // 回首頁時輕量推上雲端（每 2 分鐘最多一次），靜默執行
-  if (!syncCode()) return;
-  const now = Date.now(); if (now - _lastSyncPush < 120000) return; _lastSyncPush = now;
-  (async () => { try {
-    const m = collectLocal(); m._ver = now; LS.set("n2_sync_ver", now);
-    await syncFetch(SYNC_URL + "?code=" + encodeURIComponent(syncCode()), { method: "POST", body: JSON.stringify(m) });
-  } catch {} })();
+let _lastSyncPush = 0, _syncBusy = false;
+function snapLS(){ return SYNC_KEYS.map(k => localStorage.getItem(k) || "").join("|"); }
+function autoSync(force){ // 自動同步：拉取+合併+回傳；啟動 force 一次，renderHome 節流跑
+  if (!syncCode() || _syncBusy) return;
+  const now = Date.now();
+  if (!force && now - _lastSyncPush < 120000) return;
+  _lastSyncPush = now; _syncBusy = true;
+  const before = snapLS();
+  syncNow(true).then(ok => {
+    _syncBusy = false;
+    if (ok && snapLS() !== before) route(); // 本機進度被雲端更新了才重畫
+  });
 }
+function syncHome(){ autoSync(false); }
 async function setupSyncCode(){
   const input = prompt(syncCode() ? "輸入新的同步代碼（會覆蓋本機連線的雲端進度，先「立即同步」再換代碼）：" : "設定一個同步代碼（6-40字元，英文數字底線，例如 sean-n2-2026）。之後每台裝置用同一個代碼，進度就會同步：");
   if (input == null) return;
@@ -396,7 +402,7 @@ function renderHome(){
         <b>☁️ 進度同步（Cloudflare）</b>
         <span class="pill">${syncCode() ? "代碼 " + esc(syncCode()) : "未開啟"}</span>
       </div>
-      <div class="small" style="margin:6px 0">${syncCode() ? "此裝置已連線雲端，答題/已讀/錯題會自動上傳；新裝置輸入同一代碼即可接手進度。" : "設定一組同步代碼後，電腦與手機輸入同一代碼，進度就會透過雲端同步。"}</div>
+      <div class="small" style="margin:6px 0">${syncCode() ? "開站自動同步雲端進度" + (LS.get("n2_sync_at", 0) ? "（上次：" + new Date(LS.get("n2_sync_at", 0)).toLocaleString("zh-TW", {hour12:false}) + "）" : "") + "；答題/已讀/錯題自動上傳，新裝置輸入同一代碼即可接手。" : "設定一組同步代碼後，電腦與手機輸入同一代碼，進度就會透過雲端同步。"}</div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="btn gray" onclick="setupSyncCode()">${syncCode() ? "更換代碼" : "設定同步代碼"}</button>
         ${syncCode() ? `<button class="btn gray" onclick="syncNow(false)">立即同步</button>
@@ -688,6 +694,13 @@ function renderWrongbook(){
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
 route();
+if (syncCode()) autoSync(true); // 開站必拉一次雲端進度（合併後若有更新會自動重畫）
+window.addEventListener("pagehide", () => { // 關頁/切走前用 sendBeacon 補傳，別讓最後幾題留在本機
+  const code = syncCode(); if(!code) return;
+  try { const m = collectLocal(); m._ver = Date.now();
+    navigator.sendBeacon(SYNC_URL + "?code=" + encodeURIComponent(code) + "&_=" + Date.now(), JSON.stringify(m));
+  } catch {}
+});
 </script>
 
 <script>
