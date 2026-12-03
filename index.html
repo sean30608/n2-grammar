@@ -411,6 +411,8 @@ function renderHome(){
       <div style="margin-top:8px;font-size:.92rem">⏰ 每日推送時間：<select id="pushTimeSel" style="background:#1d2531;color:#e8edf5;border:1px solid #2e3b4d;border-radius:8px;padding:6px 10px;font-size:.95rem"></select>
       <button class="btn gray" style="padding:6px 12px;font-size:.88rem" onclick="savePushTime()">儲存</button><span id="pushTimeSt" style="font-size:.85rem"></span></div>
       <div class="sub" style="margin-top:6px">開通後每天在你選的時間（台北時間，整點或半點）推一篇文法＋例句到你的裝置（iPhone 請先「加入主畫面」再從圖示開啟本頁）。</div>
+      <div style="margin-top:12px;border-top:1px solid #2e3b4d;padding-top:10px"><b>🎧 每日 Podcast</b><span class="sub" style="margin-left:6px">每天 12:30 自動上線一集，照回數輪播</span></div>
+      <div id="podList"><div class="sub">載入中…</div></div>
     </div>
     <div class="qcard" style="margin-top:14px">
       <div class="row" style="justify-content:space-between">
@@ -816,6 +818,14 @@ function savePushTime(){
     .catch(e=>{ pushTimeSt.textContent="失敗："+e.message; });
 }
 function urlB64ToUint8(s){const p="=".repeat((4-s.length%4)%4);const b=(s+p).replace(/-/g,"+").replace(/_/g,"/");const d=atob(b);const o=new Uint8Array(d.length);for(let i=0;i<d.length;++i)o[i]=d.charCodeAt(i);return o;}
+(function(){
+  fetch("podcast/manifest.json?cb="+Date.now()).then(r=>r.ok?r.json():null).then(m=>{
+    const box=document.getElementById("podList"); if(!box) return;
+    if(!m||!m.episodes||!m.episodes.length){ box.innerHTML='<div class="sub">還沒有集數，明天 12:30 第一集上線。</div>'; return; }
+    box.innerHTML = m.episodes.map(e=>'<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="font-size:.9rem;min-width:64px">第'+e.lesson+'回</span><audio controls preload="none" style="flex:1;height:34px" src="podcast/'+e.file+'"></audio></div>').join("");
+    window._podLatest = m.episodes[0];
+  }).catch(()=>{ const box=document.getElementById("podList"); if(box) box.innerHTML='<div class="sub">Podcast 清單載入失敗。</div>'; });
+})();
 
 setTimeout(()=>{ if(window._focusG){ const el=document.getElementById('g'+window._focusG)||document.querySelectorAll('.grammar-block')[window._focusG? (window._focusG - (DATA.lessons.find(l=>window._focusG>=l.lo&&window._focusG<=l.hi).lo)) : 0]; if(el) el.scrollIntoView({block:'start'}); } }, 800);
 </script>
