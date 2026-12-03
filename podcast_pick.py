@@ -3,7 +3,7 @@
 # 可選第二參數覆蓋（手動 dispatch 用）。起點：2026-12-04 = 第1回。
 import datetime, sys
 
-start = datetime.date(2026, 12, 4)
+start = datetime.date(2026, 12, 3)
 tz = datetime.timezone(datetime.timedelta(hours=8))
 today = datetime.datetime.now(tz).date()
 lesson = (today - start).days % 14 + 1
