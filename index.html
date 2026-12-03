@@ -407,7 +407,10 @@ function renderHome(){
       <a class="btn" href="#/wrongbook">錯題本（${w} 題）</a>
       <button class="btn gray" onclick="voiceDiag()">🔊 語音測試</button>
       <button class="btn gray" onclick="resetAll()">清空進度</button>
-      <button class="btn solid" style="background:#1d8a55" onclick="enablePush()">🔔 開啟每日推播</button><span id="pushSt" style="font-size:.85rem"></span><div class="sub" style="margin-top:6px">開通後每天中午 12:00 推一篇文法＋例句到你的裝置（iPhone 請先「加入主畫面」再從圖示開啟本頁）。</div>
+      <button class="btn solid" style="background:#1d8a55" onclick="enablePush()">🔔 開啟每日推播</button><span id="pushSt" style="font-size:.85rem"></span>
+      <div style="margin-top:8px;font-size:.92rem">⏰ 每日推送時間：<select id="pushTimeSel" style="background:#1d2531;color:#e8edf5;border:1px solid #2e3b4d;border-radius:8px;padding:6px 10px;font-size:.95rem"></select>
+      <button class="btn gray" style="padding:6px 12px;font-size:.88rem" onclick="savePushTime()">儲存</button><span id="pushTimeSt" style="font-size:.85rem"></span></div>
+      <div class="sub" style="margin-top:6px">開通後每天在你選的時間（台北時間，整點或半點）推一篇文法＋例句到你的裝置（iPhone 請先「加入主畫面」再從圖示開啟本頁）。</div>
     </div>
     <div class="qcard" style="margin-top:14px">
       <div class="row" style="justify-content:space-between">
@@ -788,9 +791,29 @@ function enablePush(){
       if(!sub){sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToUint8(k.publicKey)});}
       const r=await (await fetch(WORKER+"/api/push-subscribe?list=n2",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(sub.toJSON())})).json();
       st.textContent=r.ok?("已開啟（第"+r.devices+"台裝置）"):("失敗："+(r.error||"未知"));
-      if(r.ok){try{await reg.showNotification("N2 推播已開啟",{body:"每天中午 12:00 送一篇文法+練習",icon:"/n2-grammar/icons/icon-192.png",tag:"n2-push"});}catch(e){}}
+      if(r.ok){try{await reg.showNotification("N2 推播已開啟",{body:"每天依你設定的時間送一篇文法+練習",icon:"/n2-grammar/icons/icon-192.png",tag:"n2-push"});}catch(e){}}
     }catch(e){st.textContent="訂閱失敗："+e.message;}
   });
+}
+(function(){ // 推播時間選擇：48 個時段（每半小時），預設 12:00
+  const sel = document.getElementById("pushTimeSel");
+  if(!sel) return;
+  for(let h=6;h<=23;h++){ for(const m of [0,30]){
+    const o=document.createElement("option"); o.value=h+":"+String(m).padStart(2,"0");
+    o.textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); sel.appendChild(o);
+  }}
+  fetch(WORKER+"/api/n2-time").then(r=>r.json()).then(t=>{
+    if(t&&Number.isFinite(t.hh)){ const v=t.hh+":"+String(t.mm||0).padStart(2,"0"); if([...sel.options].some(o=>o.value===v)) sel.value=v; }
+    else sel.value="12:00";
+  }).catch(()=>{ sel.value="12:00"; });
+  window._pushTimeSaved = function(txt){ pushTimeSt.textContent = txt; };
+})();
+function savePushTime(){
+  const v=(document.getElementById("pushTimeSel").value||"12:00").split(":");
+  pushTimeSt.textContent="儲存中…";
+  fetch(WORKER+"/api/n2-time",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hh:parseInt(v[0],10),mm:parseInt(v[1],10)})})
+    .then(r=>r.json()).then(r=>{ pushTimeSt.textContent = r.ok?("已設定每日 "+document.getElementById("pushTimeSel").selectedOptions[0].textContent+" 推送 ✅"):("失敗："+(r.error||"")); })
+    .catch(e=>{ pushTimeSt.textContent="失敗："+e.message; });
 }
 function urlB64ToUint8(s){const p="=".repeat((4-s.length%4)%4);const b=(s+p).replace(/-/g,"+").replace(/_/g,"/");const d=atob(b);const o=new Uint8Array(d.length);for(let i=0;i<d.length;++i)o[i]=d.charCodeAt(i);return o;}
 
