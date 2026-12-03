@@ -1,0 +1,29 @@
+name: N2 Daily Podcast
+on:
+  schedule:
+    - cron: "30 4 * * *"   # 台北 12:30
+  workflow_dispatch:
+    inputs:
+      lesson:
+        description: "指定第幾回（1-14，留空＝按日期輪播）"
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install deps
+        run: pip install edge-tts
+      - name: Pick lesson
+        id: pick
+        run: echo "lesson=$(python podcast_pick.py '${{ github.event.inputs.lesson }}')" >> "$GITHUB_OUTPUT"
+      - name: Build & publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python podcast_publish.py ${{ steps.pick.outputs.lesson }}
