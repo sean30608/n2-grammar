@@ -215,6 +215,11 @@ async function unlinkSync(){
 }
 
 /* ---------- ruby rendering ---------- */
+function zhOf(id){ // 從「日文例句（中文翻譯）」抽出中文，避免例句重複顯示
+  const ex = (gById[id] && gById[id].example) || "";
+  const m = ex.match(/（(.*?)）\s*$/);
+  return m ? m[1] : "";
+}
 function jpRuby(chunks){
   if(!Array.isArray(chunks)) return esc(chunks ?? "");
   return chunks.map(c => c.r
@@ -461,9 +466,10 @@ function renderStudy(no){
         <div class="gp-name">${cur}. ${esc(g.grammar)}${g.reading?`<span class="rd">${esc(g.reading)}</span>`:""}${g.kanji?`<span class="rd" style="color:var(--gold)">漢字：${esc(g.kanji)}</span>`:""}</div>
         <div class="kv"><b>意思</b>${esc(g.meaning)}</div>
         <div class="kv"><b>接續</b>${esc(g.usage)}</div>
-        ${g.example?`<div class="kv"><b>例句</b><span class="jp">${esc(g.example)}</span></div>`:""}
         <div style="margin-top:10px">
+          <div class="kv"><b>例句</b></div>
           <div class="sentence jp">${jpRuby(s)}</div>
+          ${zhOf(cur)?`<div class="small" style="margin-top:2px">${esc(zhOf(cur))}</div>`:""}
           ${speakBtn(cur, fullSentence(cur))}
         </div>
       </div>
@@ -616,8 +622,8 @@ function renderRandom(){
           <a class="btn gray" href="#/lesson/${lessonOf(q.id)}/study">本回文法總覽 →</a></div>
         <div class="kv"><b>意思</b>${esc(g.meaning)}</div>
         <div class="kv"><b>接續</b>${esc(g.usage)}</div>
-        ${g.example?`<div class="kv"><b>例句</b><span class="jp">${esc(g.example)}</span></div>`:""}
         <div class="sentence jp" style="margin-top:8px">${jpRuby(DATA.sentences[String(q.id)] || [])}</div>
+        ${zhOf(q.id)?`<div class="small" style="margin-top:2px">${esc(zhOf(q.id))}</div>`:""}
         ${speakBtn(q.id, fullSentence(q.id))}
       </div>` : ""}
       <div class="row">
