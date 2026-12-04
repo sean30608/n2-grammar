@@ -1,18 +1,27 @@
 {
+ "name": "manifest.json",
+ "path": "podcast/manifest.json",
+ "sha": "fcbe9bec427baab8bf7814222416e7158ff7f83b",
+ "size": 248,
+ "url": "https://api.github.com/repos/sean30608/n2-grammar/contents/podcast/manifest.json?ref=main",
+ "html_url": "https://github.com/sean30608/n2-grammar/blob/main/podcast/manifest.json",
+ "git_url": "https://api.github.com/repos/sean30608/n2-grammar/git/blobs/fcbe9bec427baab8bf7814222416e7158ff7f83b",
+ "download_url": "https://raw.githubusercontent.com/sean30608/n2-grammar/main/podcast/manifest.json",
+ "type": "file",
+ "content": "ewogImVwaXNvZGVzIjogWwogIHsKICAgImxlc3NvbiI6IDIsCiAgICJmaWxl\nIjogImVwMDIubXAzIiwKICAgInRpdGxlIjogIuesrDLlm54iLAogICAic2Vj\nb25kcyI6IDM1MywKICAgImRhdGUiOiAiMjAyNi0xMi0wMyIKICB9LAogIHsK\nICAgImxlc3NvbiI6IDEsCiAgICJmaWxlIjogImVwMDEubXAzIiwKICAgInRp\ndGxlIjogIuesrDHlm54iLAogICAic2Vjb25kcyI6IDM5MCwKICAgImRhdGUi\nOiAiMjAyNi0xMi0wMyIKICB9CiBdCn0=\n",
+ "encoding": "base64",
+ "_links": {
+  "self": "https://api.github.com/repos/sean30608/n2-grammar/contents/podcast/manifest.json?ref=main",
+  "git": "https://api.github.com/repos/sean30608/n2-grammar/git/blobs/fcbe9bec427baab8bf7814222416e7158ff7f83b",
+  "html": "https://github.com/sean30608/n2-grammar/blob/main/podcast/manifest.json"
+ },
  "episodes": [
   {
    "lesson": 2,
    "file": "ep02.mp3",
    "title": "第2回",
    "seconds": 353,
-   "date": "2026-12-03"
-  },
-  {
-   "lesson": 1,
-   "file": "ep01.mp3",
-   "title": "第1回",
-   "seconds": 390,
-   "date": "2026-12-03"
+   "date": "2026-12-04"
   }
  ]
 }
