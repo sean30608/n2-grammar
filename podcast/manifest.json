@@ -1,27 +1,27 @@
 {
  "name": "manifest.json",
  "path": "podcast/manifest.json",
- "sha": "fcbe9bec427baab8bf7814222416e7158ff7f83b",
- "size": 248,
+ "sha": "b2b6422e2a62f78622d7fdd1e8c0717605f07df3",
+ "size": 1384,
  "url": "https://api.github.com/repos/sean30608/n2-grammar/contents/podcast/manifest.json?ref=main",
  "html_url": "https://github.com/sean30608/n2-grammar/blob/main/podcast/manifest.json",
- "git_url": "https://api.github.com/repos/sean30608/n2-grammar/git/blobs/fcbe9bec427baab8bf7814222416e7158ff7f83b",
+ "git_url": "https://api.github.com/repos/sean30608/n2-grammar/git/blobs/b2b6422e2a62f78622d7fdd1e8c0717605f07df3",
  "download_url": "https://raw.githubusercontent.com/sean30608/n2-grammar/main/podcast/manifest.json",
  "type": "file",
- "content": "ewogImVwaXNvZGVzIjogWwogIHsKICAgImxlc3NvbiI6IDIsCiAgICJmaWxl\nIjogImVwMDIubXAzIiwKICAgInRpdGxlIjogIuesrDLlm54iLAogICAic2Vj\nb25kcyI6IDM1MywKICAgImRhdGUiOiAiMjAyNi0xMi0wMyIKICB9LAogIHsK\nICAgImxlc3NvbiI6IDEsCiAgICJmaWxlIjogImVwMDEubXAzIiwKICAgInRp\ndGxlIjogIuesrDHlm54iLAogICAic2Vjb25kcyI6IDM5MCwKICAgImRhdGUi\nOiAiMjAyNi0xMi0wMyIKICB9CiBdCn0=\n",
+ "content": "ewogIm5hbWUiOiAibWFuaWZlc3QuanNvbiIsCiAicGF0aCI6ICJwb2RjYXN0\nL21hbmlmZXN0Lmpzb24iLAogInNoYSI6ICJmY2JlOWJlYzQyN2JhYWI4YmY3\nODE0MjIyNDE2ZTcxNThmZjdmODNiIiwKICJzaXplIjogMjQ4LAogInVybCI6\nICJodHRwczovL2FwaS5naXRodWIuY29tL3JlcG9zL3NlYW4zMDYwOC9uMi1n\ncmFtbWFyL2NvbnRlbnRzL3BvZGNhc3QvbWFuaWZlc3QuanNvbj9yZWY9bWFp\nbiIsCiAiaHRtbF91cmwiOiAiaHR0cHM6Ly9naXRodWIuY29tL3NlYW4zMDYw\nOC9uMi1ncmFtbWFyL2Jsb2IvbWFpbi9wb2RjYXN0L21hbmlmZXN0Lmpzb24i\nLAogImdpdF91cmwiOiAiaHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9z\nZWFuMzA2MDgvbjItZ3JhbW1hci9naXQvYmxvYnMvZmNiZTliZWM0MjdiYWFi\nOGJmNzgxNDIyMjQxNmU3MTU4ZmY3ZjgzYiIsCiAiZG93bmxvYWRfdXJsIjog\nImh0dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9zZWFuMzA2MDgv\nbjItZ3JhbW1hci9tYWluL3BvZGNhc3QvbWFuaWZlc3QuanNvbiIsCiAidHlw\nZSI6ICJmaWxlIiwKICJjb250ZW50IjogImV3b2dJbVZ3YVhOdlpHVnpJam9n\nV3dvZ0lIc0tJQ0FnSW14bGMzTnZiaUk2SURJc0NpQWdJQ0ptYVd4bFxuSWpv\nZ0ltVndNREl1YlhBeklpd0tJQ0FnSW5ScGRHeGxJam9nSXVlc3JETGxtNTRp\nTEFvZ0lDQWljMlZqXG5iMjVrY3lJNklETTFNeXdLSUNBZ0ltUmhkR1VpT2lB\naU1qQXlOaTB4TWkwd015SUtJQ0I5TEFvZ0lIc0tcbklDQWdJbXhsYzNOdmJp\nSTZJREVzQ2lBZ0lDSm1hV3hsSWpvZ0ltVndNREV1YlhBeklpd0tJQ0FnSW5S\ncFxuZEd4bElqb2dJdWVzckRIbG01NGlMQW9nSUNBaWMyVmpiMjVrY3lJNklE\nTTVNQ3dLSUNBZ0ltUmhkR1VpXG5PaUFpTWpBeU5pMHhNaTB3TXlJS0lDQjlD\naUJkQ24wPVxuIiwKICJlbmNvZGluZyI6ICJiYXNlNjQiLAogIl9saW5rcyI6\nIHsKICAic2VsZiI6ICJodHRwczovL2FwaS5naXRodWIuY29tL3JlcG9zL3Nl\nYW4zMDYwOC9uMi1ncmFtbWFyL2NvbnRlbnRzL3BvZGNhc3QvbWFuaWZlc3Qu\nanNvbj9yZWY9bWFpbiIsCiAgImdpdCI6ICJodHRwczovL2FwaS5naXRodWIu\nY29tL3JlcG9zL3NlYW4zMDYwOC9uMi1ncmFtbWFyL2dpdC9ibG9icy9mY2Jl\nOWJlYzQyN2JhYWI4YmY3ODE0MjIyNDE2ZTcxNThmZjdmODNiIiwKICAiaHRt\nbCI6ICJodHRwczovL2dpdGh1Yi5jb20vc2VhbjMwNjA4L24yLWdyYW1tYXIv\nYmxvYi9tYWluL3BvZGNhc3QvbWFuaWZlc3QuanNvbiIKIH0sCiAiZXBpc29k\nZXMiOiBbCiAgewogICAibGVzc29uIjogMiwKICAgImZpbGUiOiAiZXAwMi5t\ncDMiLAogICAidGl0bGUiOiAi56ysMuWbniIsCiAgICJzZWNvbmRzIjogMzUz\nLAogICAiZGF0ZSI6ICIyMDI2LTEyLTA0IgogIH0KIF0KfQ==\n",
  "encoding": "base64",
  "_links": {
   "self": "https://api.github.com/repos/sean30608/n2-grammar/contents/podcast/manifest.json?ref=main",
-  "git": "https://api.github.com/repos/sean30608/n2-grammar/git/blobs/fcbe9bec427baab8bf7814222416e7158ff7f83b",
+  "git": "https://api.github.com/repos/sean30608/n2-grammar/git/blobs/b2b6422e2a62f78622d7fdd1e8c0717605f07df3",
   "html": "https://github.com/sean30608/n2-grammar/blob/main/podcast/manifest.json"
  },
  "episodes": [
   {
-   "lesson": 2,
-   "file": "ep02.mp3",
-   "title": "第2回",
-   "seconds": 353,
-   "date": "2026-12-04"
+   "lesson": 3,
+   "file": "ep03.mp3",
+   "title": "第3回",
+   "seconds": 342,
+   "date": "2026-12-05"
   }
  ]
 }
